@@ -1,7 +1,7 @@
 app:
   runtime:
     name: nodejs24.x
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000000
 
 modules:
   jira:globalPage:
@@ -62,7 +62,7 @@ modules:
   action:
     - key: get-project-health
       name: Get FlowGuard Project Health
-      function: rovo-get-project-health
+      function: rovo-health
       actionVerb: GET
       description: >
         Retrieves deterministic project health metrics (open, completed,
@@ -77,7 +77,7 @@ modules:
 
     - key: get-delivery-risks
       name: Get FlowGuard Delivery Risks
-      function: rovo-get-delivery-risks
+      function: rovo-risks
       actionVerb: GET
       description: >
         Retrieves explainable delivery risks (overdue, blocked, aging,
@@ -93,11 +93,11 @@ modules:
           title: Severity Filter
           type: string
           required: false
-          description: Optional filter: critical, high, medium, or low.
+          description: "Optional filter: critical, high, medium, or low."
 
     - key: search-project-context
       name: Search FlowGuard Project Context
-      function: rovo-search-project-context
+      function: rovo-context
       actionVerb: GET
       description: >
         Searches Confluence pages accessible to the current user for project
@@ -116,7 +116,7 @@ modules:
 
     - key: create-followup-task
       name: Create Follow-Up Jira Task
-      function: rovo-create-followup-task
+      function: rovo-followup
       actionVerb: CREATE
       description: >
         Creates a follow-up Jira Task for a delivery risk ONLY when the user
@@ -146,13 +146,13 @@ modules:
   function:
     - key: resolver
       handler: index.handler
-    - key: rovo-get-project-health
+    - key: rovo-health
       handler: index.rovoGetProjectHealth
-    - key: rovo-get-delivery-risks
+    - key: rovo-risks
       handler: index.rovoGetDeliveryRisks
-    - key: rovo-search-project-context
+    - key: rovo-context
       handler: index.rovoSearchProjectContext
-    - key: rovo-create-followup-task
+    - key: rovo-followup
       handler: index.rovoCreateFollowupTask
 
 resources:

@@ -1,0 +1,8 @@
+node_modules/
+static/flowguard-ui/node_modules/
+static/flowguard-ui/dist/
+.forge/
+.env
+.env.*
+*.log
+coverage/

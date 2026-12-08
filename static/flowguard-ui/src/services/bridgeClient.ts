@@ -1,4 +1,3 @@
-import { invoke, router, view } from '@forge/bridge';
 import type {
   AssistantResponse,
   BootstrapResponse,
@@ -18,30 +17,37 @@ import {
 
 let localSettingsCache: FlowGuardSettings = { ...DEFAULT_UI_SETTINGS };
 
-async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('Forge bridge timeout')), ms);
-    promise
-      .then((val) => {
-        clearTimeout(timer);
-        resolve(val);
-      })
-      .catch((err) => {
-        clearTimeout(timer);
-        reject(err);
-      });
-  });
+function hasInjectedForgeBridge(): boolean {
+  if (typeof globalThis === 'undefined') {
+    return false;
+  }
+  const candidate = (globalThis as { __bridge?: { callBridge?: unknown } }).__bridge;
+  return Boolean(candidate && candidate.callBridge);
+}
+
+async function getForgeBridge() {
+  return import('@forge/bridge');
+}
+
+async function invokeResolver<T>(
+  functionKey: string,
+  payload?: Record<string, unknown>,
+): Promise<T> {
+  const { invoke } = await getForgeBridge();
+  const res = await invoke<T>(functionKey, payload);
+  if (res && typeof res === 'object' && 'body' in res && 'metadata' in res) {
+    return (res as { body: T }).body;
+  }
+  return res as T;
 }
 
 export async function isForgeBridgeAvailable(): Promise<boolean> {
-  if (typeof window === 'undefined') {
-    return false;
-  }
-  if (window.parent === window) {
+  if (!hasInjectedForgeBridge()) {
     return false;
   }
   try {
-    await withTimeout(view.getContext(), 900);
+    const { view } = await getForgeBridge();
+    await view.getContext();
     return true;
   } catch {
     return false;
@@ -70,7 +76,7 @@ export async function fetchBootstrapData(
     };
   }
 
-  return invoke<BootstrapResponse>('getBootstrapData', { mode, projectKey });
+  return invokeResolver<BootstrapResponse>('getBootstrapData', { mode, projectKey });
 }
 
 export async function fetchProjectAnalysis(
@@ -86,7 +92,7 @@ export async function fetchProjectAnalysis(
     return { ok: false, error: 'Live Jira connection requires Atlassian Forge runtime.' };
   }
 
-  return invoke('analyzeProject', { projectKey, mode, confluenceQuery });
+  return invokeResolver('analyzeProject', { projectKey, mode, confluenceQuery });
 }
 
 export async function searchConfluenceContext(
@@ -107,7 +113,7 @@ export async function searchConfluenceContext(
     return { ok: true, connected: true, docs, message: 'Demonstration Confluence search.' };
   }
 
-  return invoke('searchProjectContext', { projectKey, projectName, query, mode });
+  return invokeResolver('searchProjectContext', { projectKey, projectName, query, mode });
 }
 
 export async function askAssistant(
@@ -124,7 +130,7 @@ export async function askAssistant(
     return { ok: false, error: 'Delivery Assistant requires Forge runtime or Demo Mode.' };
   }
 
-  return invoke('askDeliveryAssistant', { projectKey, question, mode });
+  return invokeResolver('askDeliveryAssistant', { projectKey, question, mode });
 }
 
 export async function submitFollowUpTask(payload: {
@@ -144,7 +150,7 @@ export async function submitFollowUpTask(payload: {
     return { ok: false, error: 'Creating live Jira issues requires Atlassian Forge runtime.' };
   }
 
-  return invoke('createFollowUpTask', payload);
+  return invokeResolver('createFollowUpTask', payload);
 }
 
 export async function persistSettings(
@@ -168,15 +174,15 @@ export async function persistSettings(
     };
   }
 
-  return invoke('saveSettings', settings);
+  return invokeResolver('saveSettings', settings as unknown as Record<string, unknown>);
 }
 
 export async function openAtlassianUrl(url: string): Promise<void> {
   if (!url || url.startsWith('#demo-')) {
     return;
   }
-  const inForge = await isForgeBridgeAvailable();
-  if (inForge) {
+  if (hasInjectedForgeBridge()) {
+    const { router } = await getForgeBridge();
     await router.open(url);
     return;
   }
