@@ -1,4 +1,4 @@
-import api, { route } from '@forge/api';
+import api, { route, type RequestInit as ForgeRequestInit } from '@forge/api';
 import type {
   CreateFollowUpTaskInput,
   CreateFollowUpTaskResult,
@@ -9,10 +9,18 @@ import type {
 } from '../types/domain.js';
 import { isValidProjectKey, normalizeProjectKey, validateCreateFollowUpInput } from '../types/validation.js';
 
+export interface HttpResponseLike {
+  ok: boolean;
+  status: number;
+  statusText: string;
+  json(): Promise<unknown>;
+  text(): Promise<string>;
+}
+
 export type RequestJiraFn = (
   path: ReturnType<typeof route>,
-  init?: RequestInit,
-) => Promise<Response>;
+  init?: ForgeRequestInit,
+) => Promise<HttpResponseLike>;
 
 const BLOCKING_TYPE_PATTERN = /\bblock(s|ed|ing)?\b|\bdepend(s|ency|encies)?\b/i;
 
@@ -155,7 +163,7 @@ function defaultRequestJira(): RequestJiraFn {
   return (path, init) => api.asUser().requestJira(path, init);
 }
 
-async function readErrorDetails(response: Response): Promise<string> {
+async function readErrorDetails(response: HttpResponseLike): Promise<string> {
   try {
     const text = await response.text();
     if (!text) {

@@ -1,15 +1,16 @@
-import api, { route } from '@forge/api';
+import api, { route, type RequestInit as ForgeRequestInit } from '@forge/api';
 import type {
   ConfluenceDocCategory,
   ConfluenceDocument,
   DecisionStatus,
 } from '../types/domain.js';
 import { sanitizeSearchQuery } from '../types/validation.js';
+import type { HttpResponseLike } from './jiraService.js';
 
 export type RequestConfluenceFn = (
   path: ReturnType<typeof route>,
-  init?: RequestInit,
-) => Promise<Response>;
+  init?: ForgeRequestInit,
+) => Promise<HttpResponseLike>;
 
 export interface ConfluenceSearchResult {
   connected: boolean;

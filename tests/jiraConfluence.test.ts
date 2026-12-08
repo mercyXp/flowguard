@@ -94,9 +94,11 @@ describe('JiraService & ConfluenceService integration behavior', () => {
   });
 
   it('creates Jira issue only with explicit confirmation and ADF payload', async () => {
-    let capturedBody: Record<string, unknown> | null = null;
+    let capturedBody: { fields?: { description?: unknown } } | null = null;
     const jira = new JiraService(async (_path, init) => {
-      capturedBody = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+      capturedBody = JSON.parse(String(init?.body ?? '{}')) as {
+        fields?: { description?: unknown };
+      };
       return jsonResponse({ id: '999', key: 'FG-42' }, 201);
     });
 
@@ -122,7 +124,8 @@ describe('JiraService & ConfluenceService integration behavior', () => {
     });
     expect(created.created).toBe(true);
     expect(created.issueKey).toBe('FG-42');
-    expect(extractAdfText((capturedBody as { fields: { description: unknown } }).fields.description)).toContain(
+    const finalBody = capturedBody as unknown as { fields?: { description?: unknown } } | null;
+    expect(extractAdfText(finalBody?.fields?.description)).toContain(
       'Review open blockers',
     );
   });
