@@ -1,0 +1,28 @@
+{
+  "name": "flowguard",
+  "version": "1.0.0",
+  "description": "FlowGuard - Context-aware delivery risk and decision assistant for Atlassian Forge (Codegeist 2026)",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "dev:ui": "npm --prefix static/flowguard-ui run dev",
+    "typecheck:ui": "npm --prefix static/flowguard-ui run typecheck",
+    "test:ui": "npm --prefix static/flowguard-ui run test",
+    "build:ui": "npm --prefix static/flowguard-ui run build",
+    "check:all": "npm run typecheck && npm run test && npm run typecheck:ui && npm run test:ui && npm run build:ui"
+  },
+  "dependencies": {
+    "@forge/api": "^8.5.1",
+    "@forge/kvs": "^2.1.4",
+    "@forge/resolver": "^2.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  }
+}

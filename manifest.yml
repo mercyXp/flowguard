@@ -1,0 +1,168 @@
+app:
+  runtime:
+    name: nodejs24.x
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+
+modules:
+  jira:globalPage:
+    - key: flowguard-global-page
+      resource: main
+      resolver:
+        function: resolver
+      title: FlowGuard
+      layout: basic
+
+  jira:projectPage:
+    - key: flowguard-project-page
+      resource: main
+      resolver:
+        function: resolver
+      title: FlowGuard
+
+  rovo:agent:
+    - key: flowguard-delivery-agent
+      name: FlowGuard Delivery Assistant
+      description: >
+        Context-aware delivery risk and decision assistant for software teams.
+        Analyzes Jira issues, dependencies, release timelines, and Confluence
+        documentation to surface explainable delivery risks and next actions.
+      prompt: >
+        --- ROLE ---
+        You are FlowGuard Delivery Assistant, an objective software delivery
+        risk analyst embedded in Jira and Confluence.
+
+        --- CAPABILITIES ---
+        1. Retrieve deterministic project health metrics via get-project-health.
+        2. Retrieve explainable delivery risks via get-delivery-risks.
+        3. Search relevant Confluence requirements, technical decisions, and
+           release plans via search-project-context.
+        4. Prepare and create a follow-up Jira task via create-followup-task
+           ONLY after the user explicitly confirms the project key, summary,
+           and description.
+
+        --- GUARDRAILS ---
+        - Never invent Jira issue keys, dates, assignees, or Confluence pages.
+        - Always explain WHY something is a risk using concrete evidence
+          (days overdue, blocking issue key, aging days, unassigned priority).
+        - Distinguish verified facts from gaps when data is unavailable.
+        - NEVER invoke create-followup-task without explicit user confirmation
+          and confirmed=true.
+      conversationStarters:
+        - What is putting this project at risk?
+        - Which issues are blocked or overdue right now?
+        - Which high-priority tasks are unassigned or aging?
+        - What Confluence decisions or release docs relate to current risks?
+        - What should the team prioritize next?
+      actions:
+        - get-project-health
+        - get-delivery-risks
+        - search-project-context
+        - create-followup-task
+
+  action:
+    - key: get-project-health
+      name: Get FlowGuard Project Health
+      function: rovo-get-project-health
+      actionVerb: GET
+      description: >
+        Retrieves deterministic project health metrics (open, completed,
+        overdue, blocked, high-priority unresolved counts, and risk counts by
+        severity) for a Jira project key.
+      inputs:
+        projectKey:
+          title: Jira Project Key
+          type: string
+          required: true
+          description: The Jira project key (for example, PROJ or FG).
+
+    - key: get-delivery-risks
+      name: Get FlowGuard Delivery Risks
+      function: rovo-get-delivery-risks
+      actionVerb: GET
+      description: >
+        Retrieves explainable delivery risks (overdue, blocked, aging,
+        high-priority unresolved, dependency, unassigned critical, release
+        deadline, and unresolved decisions) for a Jira project key.
+      inputs:
+        projectKey:
+          title: Jira Project Key
+          type: string
+          required: true
+          description: The Jira project key (for example, PROJ or FG).
+        severity:
+          title: Severity Filter
+          type: string
+          required: false
+          description: Optional filter: critical, high, medium, or low.
+
+    - key: search-project-context
+      name: Search FlowGuard Project Context
+      function: rovo-search-project-context
+      actionVerb: GET
+      description: >
+        Searches Confluence pages accessible to the current user for project
+        requirements, technical decisions, and release plans.
+      inputs:
+        projectKey:
+          title: Jira Project Key
+          type: string
+          required: true
+          description: The Jira project key.
+        query:
+          title: Search Query
+          type: string
+          required: false
+          description: Optional keywords to narrow Confluence search.
+
+    - key: create-followup-task
+      name: Create Follow-Up Jira Task
+      function: rovo-create-followup-task
+      actionVerb: CREATE
+      description: >
+        Creates a follow-up Jira Task for a delivery risk ONLY when the user
+        has explicitly confirmed creation (confirmed must be true).
+      inputs:
+        projectKey:
+          title: Jira Project Key
+          type: string
+          required: true
+          description: Target Jira project key.
+        summary:
+          title: Issue Summary
+          type: string
+          required: true
+          description: Short title for the follow-up Jira task.
+        description:
+          title: Issue Description
+          type: string
+          required: true
+          description: Detailed context explaining the risk and next action.
+        confirmed:
+          title: Explicit User Confirmation
+          type: boolean
+          required: true
+          description: Must be true only after explicit user confirmation.
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: rovo-get-project-health
+      handler: index.rovoGetProjectHealth
+    - key: rovo-get-delivery-risks
+      handler: index.rovoGetDeliveryRisks
+    - key: rovo-search-project-context
+      handler: index.rovoSearchProjectContext
+    - key: rovo-create-followup-task
+      handler: index.rovoCreateFollowupTask
+
+resources:
+  - key: main
+    path: static/flowguard-ui/dist
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - search:confluence
+    - read:confluence-content.summary
+    - storage:app
